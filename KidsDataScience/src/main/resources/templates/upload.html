@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>小朋友的数据科学平台 - 文件上传</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        .container { width: 90%; max-width: 1000px; margin: 30px auto; padding: 25px; border: 1px solid #eee; border-radius: 12px; box-shadow: 0 0 15px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; margin-bottom: 20px; text-align: center; font-size: 24px; }
+        .intro { color: #666; margin-bottom: 30px; text-align: center; line-height: 1.6; }
+        .card { background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0; border-left: 4px solid; }
+        .audio-card { border-color: #ff9800; }
+        .doc-card { border-color: #2196f3; }
+        .image-card { border-color: #4caf50; }
+        .card-title { font-weight: bold; color: #333; margin-bottom: 15px; font-size: 18px; display: flex; align-items: center; }
+        .card-title i { margin-right: 8px; font-size: 20px; }
+        .file-input { margin: 10px 0; padding: 8px; width: 100%; border: 1px solid #ddd; border-radius: 5px; }
+        .cluster-k { width: 100px; padding: 8px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: all 0.3s; }
+        .btn-audio { background: #ff9800; color: white; }
+        .btn-doc { background: #2196f3; color: white; }
+        .btn-image { background: #4caf50; color: white; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .tip { color: #888; font-size: 14px; margin-top: 10px; line-height: 1.5; }
+        .msg { padding: 12px; margin: 20px 0; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .nav { text-align: center; margin-top: 30px; }
+        .nav a { display: inline-block; margin: 0 15px; color: #2196f3; text-decoration: none; font-size: 16px; }
+        .nav a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🎈 小朋友的数据科学平台 - 上传文件</h2>
+    <p class="intro">支持音频、文档、图片上传，自动进行特征提取+聚类分析～<br>选择对应类型文件，设置聚类数量（默认2-3类），点击上传即可！</p >
+
+    <!-- 音频上传 -->
+    <form method="post" action="/analyze/audio" enctype="multipart/form-data" class="card audio-card">
+        <div class="card-title">🎵 音频文件分析</div>
+        <input type="file" name="audioFiles" class="file-input" accept=".mp3,.wav,.m4a,.flac" multiple required>
+        <div>
+            <label>聚类数量（默认3）：</label>
+            <input type="number" name="clusterK" class="cluster-k" min="1" max="10" defaultValue="3">
+        </div>
+        <button type="submit" class="btn btn-audio">上传音频并分析 🎶</button>
+        <p class="tip">支持格式：mp3、wav、m4a、flac | 可批量上传多个文件</p >
+    </form>
+
+    <!-- 文档上传 -->
+    <form method="post" action="/analyze/doc" enctype="multipart/form-data" class="card doc-card">
+        <div class="card-title">📄 文档文件分析</div>
+        <input type="file" name="docFiles" class="file-input" accept=".txt,.md" multiple required>
+        <div>
+            <label>聚类数量（默认2）：</label>
+            <input type="number" name="clusterK" class="cluster-k" min="1" max="10" defaultValue="2">
+        </div>
+        <button type="submit" class="btn btn-doc">上传文档并分析 📝</button>
+        <p class="tip">支持格式：txt、md（markdown） | 自动提取关键词+情感分析+聚类</p >
+    </form>
+
+    <!-- 图片上传 -->
+    <form method="post" action="/analyze/image" enctype="multipart/form-data" class="card image-card">
+        <div class="card-title">🖼️ 图片文件分析</div>
+        <input type="file" name="imageFiles" class="file-input" accept=".jpg,.png" multiple required>
+        <div>
+            <label>聚类数量（默认2）：</label>
+            <input type="number" name="clusterK" class="cluster-k" min="1" max="10" defaultValue="2">
+        </div>
+        <button type="submit" class="btn btn-image">上传图片并分析 🎨</button>
+        <p class="tip">支持格式：jpg、png | 自动提取像素特征+轮廓检测+聚类</p >
+    </form>
+
+    <!-- 提示信息 -->
+    <div class="msg" th:if="${msg != null}" th:class="${msg.contains('成功') ? 'success' : 'error'}" th:text="${msg}"></div>
+
+    <!-- 导航链接 -->
+    <div class="nav">
+        🔍 前往交互式SQL分析
+    </div>
+</div>
+</body>
+</html>

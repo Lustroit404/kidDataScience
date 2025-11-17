@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>小朋友的数据科学平台 - 交互式SQL分析</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+    .container { width: 90%; max-width: 1200px; margin: 20px auto; padding: 20px; border: 1px solid #eee; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    h2 { color: #2c3e50; margin-bottom: 20px; text-align: center; }
+    p { color: #666; margin-bottom: 15px; text-align: center; }
+    .data-source-select { width: 200px; padding: 8px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+    .meta-card { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 3px solid #2196f3; }
+    .meta-title { font-weight: bold; color: #2196f3; margin-bottom: 10px; font-size: 16px; }
+    .meta-content { color: #333; line-height: 1.8; }
+    .sample-sql { background: #e8f4f8; padding: 10px; border-radius: 5px; font-family: "Consolas", monospace; font-size: 14px; margin: 5px 0; }
+    .sql-input { width: 100%; height: 120px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin: 10px 0; resize: vertical; font-family: "Consolas", monospace; }
+    .btn { padding: 10px 20px; margin-right: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+    .btn:hover { opacity: 0.9; }
+    .btn-close { background: #f44336; color: white; }
+    .msg { padding: 10px; margin: 15px 0; border-radius: 5px; text-align: center; font-weight: bold; }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .result-card { margin: 20px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 12px; text-align: left; border: 1px solid #ddd; }
+    th { background: #f2f2f2; color: #333; }
+    tr:hover { background: #f8f9fa; }
+    .back-btn { display: inline-block; margin-top: 20px; color: #2196f3; text-decoration: none; }
+    .back-btn:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>🗄️ 交互式SQL分析（MySQL/Spark数仓）</h2>
+  <p>提示：选择数据源后，输入对应库的SELECT语句查询～ 小朋友只能查不能改哦！😝</p >
+
+  <!-- 数据源选择 -->
+  <div>
+    <label for="dataSource">选择数据源：</label>
+    <select id="dataSource" name="dataSource" class="data-source-select" required onchange="this.form.submit()">
+      <option value="mysql" th:selected="${dataSource == 'mysql'}">MySQL 数据库</option>
+      <option value="spark" th:selected="${dataSource == 'spark'}">Spark 数仓</option>
+    </select>
+  </div>
+
+  <!-- 动态展示表结构 -->
+  <div class="meta-card" th:if="${dataSource == 'mysql' && mysqlTables != null}">
+    <div class="meta-title">📚 MySQL 可用表（字段）</div>
+    <div class="meta-content" th:each="(tableName, fields) : ${mysqlTables}">
+      <strong th:text="${tableName}"></strong>：<span th:text="${fields.join(', ')}"></span>
+    </div>
+  </div>
+  <div class="meta-card" th:if="${dataSource == 'spark' && sparkViews != null}">
+    <div class="meta-title">📚 Spark 数仓可用视图（字段）</div>
+    <div class="meta-content" th:each="(viewName, fields) : ${sparkViews}">
+      <strong th:text="${viewName}"></strong>：<span th:text="${fields.join(', ')}"></span>
+    </div>
+  </div>
+
+  <!-- SQL示例 -->
+  <div class="meta-card">
+    <div class="meta-title">💡 示例SQL</div>
+    <div th:if="${dataSource == 'mysql'}">
+      <div class="sample-sql">SELECT doc_name, sentiment_score FROM doc_features LIMIT 5;</div>
+    </div>
+    <div th:if="${dataSource == 'spark'}">
+      <div class="sample-sql">SELECT image_path, height FROM spark_image_features WHERE image_cluster_id = 0;</div>
+    </div>
+  </div>
+
+  <!-- SQL输入表单 -->
+  <form method="post" action="/interactive/query">
+    <input type="hidden" name="dataSource" th:value="${dataSource ?: 'mysql'}">
+    <label>输入SQL语句：</label>
+    <textarea class="sql-input" name="sql" placeholder="请输入SELECT语句..." th:text="${sql}"></textarea>
+    <br>
+    <button type="submit" class="btn" style="background: #2196f3; color: white;">执行查询 🚀</button>
+    <button type="button" class="btn btn-close" onclick="window.location.href='/interactive/close'">关闭模块 🔌</button>
+  </form>
+
+  <!-- 结果提示 -->
+  <div class="msg" th:if="${sqlMsg != null}" th:class="${sqlMsg.startsWith('✅') ? 'success' : 'error'}" th:text="${sqlMsg}"></div>
+
+  <!-- 结果表格 -->
+  <div class="result-card" th:if="${sqlResult != null}">
+    <h3>查询结果（共 [[${sqlResult.size()}]] 条）</h3>
+    <table>
+      <thead>
+      <tr>
+        <th th:each="col : ${sqlColumns}" th:text="${col}"></th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="row : ${sqlResult}">
+        <td th:each="col : ${sqlColumns}" th:text="${row[col]}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  🔙 返回上传页面
+</div>
+
+<!-- 简单JS：切换数据源时自动提交表单 -->
+<script>
+  // 页面加载时默认选中第一个数据源
+  window.onload = function() {
+      if (!document.getElementById('dataSource').value) {
+          document.getElementById('dataSource').value = 'mysql';
+      }
+  }
+</script>
+</body>
+</html>

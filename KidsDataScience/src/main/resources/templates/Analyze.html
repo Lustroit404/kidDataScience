@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>小朋友的数据科学平台 - 分析结果</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        .container { width: 95%; max-width: 1400px; margin: 20px auto; padding: 25px; border: 1px solid #eee; border-radius: 12px; box-shadow: 0 0 15px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; margin-bottom: 20px; text-align: center; font-size: 24px; }
+        .msg { padding: 12px; margin: 20px 0; border-radius: 8px; text-align: center; font-weight: bold; font-size: 16px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .result-section { margin: 30px 0; padding: 20px; background: #f8f9fa; border-radius: 10px; }
+        .section-title { color: #333; margin-bottom: 15px; font-size: 20px; display: flex; align-items: center; }
+        .section-title i { margin-right: 10px; font-size: 22px; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        th, td { padding: 12px; text-align: left; border: 1px solid #ddd; font-size: 14px; }
+        th { background: #f2f2f2; color: #333; font-weight: bold; }
+        tr:hover { background: #fafafa; }
+        .stat-card { background: white; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #eee; }
+        .stat-item { display: inline-block; margin: 0 15px 10px 0; padding: 8px 15px; background: #e8f4f8; border-radius: 20px; color: #2196f3; font-weight: bold; }
+        .back-btn { display: inline-block; margin: 30px auto; padding: 12px 25px; background: #2196f3; color: white; border-radius: 8px; text-decoration: none; font-weight: bold; transition: all 0.3s; }
+        .back-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .center { text-align: center; }
+        .tab-container { margin: 20px 0; }
+        .tab { display: inline-block; padding: 10px 20px; background: #eee; border: none; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 16px; font-weight: bold; }
+        .tab.active { background: #2196f3; color: white; }
+        .tab-content { display: none; padding: 20px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📊 分析结果展示</h2>
+
+    <!-- 提示信息 -->
+    <div class="msg" th:if="${msg != null}" th:class="${msg.contains('成功') ? 'success' : 'error'}" th:text="${msg}"></div>
+
+    <!-- 标签页切换（区分不同类型分析结果） -->
+    <div class="tab-container center">
+        <button class="tab" onclick="switchTab('audio-tab')" th:if="${audioStat != null}">🎵 音频分析</button>
+        <button class="tab" onclick="switchTab('doc-tab')" th:if="${docStat != null}">📄 文档分析</button>
+        <button class="tab" onclick="switchTab('image-tab')" th:if="${imageCluster != null}">🖼️ 图片分析</button>
+    </div>
+
+    <!-- 音频分析结果 -->
+    <div id="audio-tab" class="tab-content" th:if="${audioStat != null}">
+        <div class="result-section">
+            <div class="section-title">🎵 音频统计信息</div>
+            <div class="stat-card">
+                <span class="stat-item">总音频文件数：[[${totalAudio}]]</span>
+            </div>
+            <table>
+                <thead>
+                <tr th:each="col : ${audioStat.get(0).keySet()}">
+                    <th th:text="${col}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="stat : ${audioStat}">
+                    <td th:each="value : ${stat.values()}" th:text="${value}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="result-section">
+            <div class="section-title">🎵 音频聚类结果</div>
+            <table>
+                <thead>
+                <tr>
+                    <th>音频名称</th>
+                    <th>节奏（Tempo）</th>
+                    <th>音高均值（Chroma）</th>
+                    <th>聚类ID</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cluster : ${audioCluster}">
+                    <td th:text="${cluster.audio_name}"></td>
+                    <td th:text="${cluster.tempo}"></td>
+                    <td th:text="${cluster.chroma_mean}"></td>
+                    <td th:text="${cluster.cluster_id}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 文档分析结果 -->
+    <div id="doc-tab" class="tab-content" th:if="${docStat != null}">
+        <div class="result-section">
+            <div class="section-title">📄 文档统计信息</div>
+            <div class="stat-card">
+                <span class="stat-item">总文档文件数：[[${totalAudio}]]</span> <!-- 复用totalAudio变量，Controller中可改名，此处兼容 -->
+                <span class="stat-item">平均情感得分：[[${avgSentiment}]]</span>
+            </div>
+            <table>
+                <thead>
+                <tr th:each="col : ${docStat.get(0).keySet()}">
+                    <th th:text="${col}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="stat : ${docStat}">
+                    <td th:each="value : ${stat.values()}" th:text="${value}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="result-section">
+            <div class="section-title">📄 文档聚类结果</div>
+            <table>
+                <thead>
+                <tr>
+                    <th>文档名称</th>
+                    <th>关键词</th>
+                    <th>情感得分</th>
+                    <th>聚类ID</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cluster : ${docCluster}">
+                    <td th:text="${cluster.doc_name}"></td>
+                    <td th:text="${cluster.key_words}"></td>
+                    <td th:text="${cluster.sentiment_score}"></td>
+                    <td th:text="${cluster.doc_cluster_id}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 图片分析结果 -->
+    <div id="image-tab" class="tab-content" th:if="${imageCluster != null}">
+        <div class="result-section">
+            <div class="section-title">🖼️ 图片聚类结果</div>
+            <div class="stat-card">
+                <span class="stat-item">总图片文件数：[[${totalImage}]]</span>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>图片路径</th>
+                    <th>高度（像素）</th>
+                    <th>宽度（像素）</th>
+                    <th>聚类ID</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cluster : ${imageCluster}">
+                    <td th:text="${cluster.image_path}"></td>
+                    <td th:text="${cluster.height}"></td>
+                    <td th:text="${cluster.width}"></td>
+                    <td th:text="${cluster.image_cluster_id}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 返回上传页面 -->
+    <div class="center">
+        🔙 返回上传页面
+    </div>
+</div>
+<!-- 图表容器 -->
+<div class="result-section" th:if="${docCluster != null}">
+    <div class="section-title">📊 文档情感得分分布</div>
+    <div id="sentimentChart" style="width: 100%; height: 400px;"></div>
+</div>
+<div class="result-section" th:if="${audioCluster != null}">
+    <div class="section-title">📊 音频聚类分布</div>
+    <div id="audioClusterChart" style="width: 100%; height: 400px;"></div>
+</div>
+<div class="result-section" th:if="${imageCluster != null}">
+    <div class="section-title">📊 图片聚类占比</div>
+    <div id="imageClusterPie" style="width: 100%; height: 400px; margin: 10px 0;"></div>
+</div>
+<!-- 标签页切换JS -->
+<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min,js"></script>
+<script>
+    // 默认激活第一个标签页
+    window.onload = function() {
+        const tabs = document.querySelectorAll('.tab');
+        if (tabs.length > 0) {
+            tabs[0].classList.add('active');
+            document.getElementById(tabs[0].getAttribute('onclick').match(/'([^']+)'/)[1]).classList.add('active');
+        }
+    }
+
+    function switchTab(tabId) {
+        // 隐藏所有标签内容
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        // 取消所有标签激活状态
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        // 激活当前标签和内容
+        document.getElementById(tabId).classList.add('active');
+        event.target.classList.add('active');
+    }
+    // 文档情感得分柱状图
+function renderSentimentChart() {
+    const chartDom = document.getElementById('sentimentChart');
+    if (!chartDom) return;
+    const myChart = echarts.init(chartDom);
+
+    // 从 Thymeleaf 取数据（文档名+情感得分）
+    const docNames = [[${docCluster.stream().map(cluster -> cluster.doc_name).collect(Collectors.toList())}]];
+    const sentimentScores = [[${docCluster.stream().map(cluster -> cluster.sentiment_score).collect(Collectors.toList())}]];
+
+    const option = {
+        title: { text: '各文档情感得分', left: 'center' },
+        xAxis: { type: 'category', data: docNames, axisLabel: { rotate: 30 } }, // 标签旋转30度，避免重叠
+        yAxis: { type: 'value', name: '情感得分（-1~1）' },
+        series: [{
+            name: '情感得分',
+            type: 'bar',
+            data: sentimentScores,
+            itemStyle: {
+                color: (params) => {
+                    // 得分>0 绿色，<0 红色，=0 灰色
+                    return params.value > 0 ? '#4caf50' : params.value < 0 ? '#f44336' : '#9e9e9e';
+                }
+            },
+            label: { show: true, position: 'top' } // 显示数值标签
+        }]
+    };
+    myChart.setOption(option);
+    window.addEventListener('resize', () => myChart.resize()); // 窗口缩放自适应
+}
+
+// 音频聚类散点图（节奏 vs 音高）
+function renderAudioClusterChart() {
+    const chartDom = document.getElementById('audioClusterChart');
+    if (!chartDom) return;
+    const myChart = echarts.init(chartDom);
+
+    // 从 Thymeleaf 取数据（节奏+音高+聚类ID）
+    const audios = [[${audioCluster}]];
+    const clusterIds = [...new Set(audios.map(a => a.cluster_id))]; // 去重聚类ID
+    const series = clusterIds.map(id => {
+        // 按聚类ID分组数据
+        const data = audios.filter(a => a.cluster_id === id).map(a => [a.tempo, a.chroma_mean, a.audio_name]);
+        return {
+            name: `聚类${id}`,
+            type: 'scatter',
+            data: data,
+            symbolSize: 6, // 点大小
+            label: { show: true, formatter: (params) => params.data[2] } // 鼠标悬浮显示音频名
+        };
+    });
+
+    const option = {
+        title: { text: '音频聚类分布（节奏-Tempo vs 音高-Chroma）', left: 'center' },
+        xAxis: { type: 'value', name: '节奏（Tempo）' },
+        yAxis: { type: 'value', name: '音高均值（Chroma）' },
+        legend: { data: clusterIds.map(id => `聚类${id}`), bottom: 0 }, // 图例在底部
+        series: series
+    };
+    myChart.setOption(option);
+    window.addEventListener('resize', () => myChart.resize());
+}
+
+// 页面加载完成后渲染图表
+window.onload = function() {
+    // 原有标签页逻辑...
+    renderSentimentChart();
+    renderAudioClusterChart();
+    renderImageClusterPie();
+};
+// 图片聚类饼图（展示各聚类的图片数量占比）
+function renderImageClusterPie() {
+    const chartDom = document.getElementById('imageClusterPie');
+    if (!chartDom) return;
+    const myChart = echarts.init(chartDom);
+
+    const images = [[${imageCluster}]];
+    // 统计各聚类的图片数量
+    const clusterCount = images.reduce((obj, item) => {
+        const id = item.image_cluster_id;
+        obj[id] = (obj[id] || 0) + 1;
+        return obj;
+    }, {});
+
+    const option = {
+        title: { text: '图片聚类占比', left: 'center' },
+        tooltip: { trigger: 'item' }, // 鼠标悬浮显示详情
+        legend: { orient: 'vertical', left: 'left' },
+        series: [{
+            name: '聚类数量',
+            type: 'pie',
+            radius: ['40%', '70%'], // 环形饼图（更美观）
+            avoidLabelOverlap: false,
+            label: { show: false, position: 'center' },
+            emphasis: { label: { show: true, fontSize: 20, fontWeight: 'bold' } },
+            labelLine: { show: false },
+            data: Object.entries(clusterCount).map(([id, count]) => ({
+                name: `聚类${id}`,
+                value: count
+            }))
+        }]
+    };
+    myChart.setOption(option);
+    window.addEventListener('resize', () => myChart.resize());
+}
+
+
+
+</script>
+</body>
+</html>
